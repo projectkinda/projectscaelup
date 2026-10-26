@@ -141,7 +141,7 @@ async function walkAccessibility(variantId, scale) {
   assert(text().includes('Open Accessibility settings'), 'step 1 title');
   assert(!!byLabel(guide.steps[0].scene.a11y), 'step 1 illustration label: ' + guide.steps[0].scene.a11y);
   assert(!!byLabel('Open Accessibility settings'), 'step 1 primary');
-  assert(text().includes('Project ScaleUp') || true, 'app name drawn');
+  assert(text().includes('ScaleUp') || true, 'app name drawn');
   assert(ringCount().length >= 1, 'amber ring drawn');
   if (scale === 1) assert(fontSizeOf(guide.steps[0].instruction) >= 20, 'instruction >= 20px');
   assert(!!stage().querySelector('[data-testid="back-chevron"]') || !!byLabel('Back'), 'back button');
@@ -184,7 +184,7 @@ async function walkAccessibility(variantId, scale) {
   await click("Can't find it?");
   assert(text().includes('The switch is greyed out'), 'sheet: greyed out section');
   assert(text().includes('Open App info.') && text().includes('Tap the three dots at the top right.') && text().includes('Tap Allow restricted settings.'), 'sheet: restricted steps');
-  assert(text().includes("Can't find Project ScaleUp?"), 'sheet: not found section');
+  assert(text().includes("Can't find ScaleUp?"), 'sheet: not found section');
   assert(text().includes('Skip for now') && text().includes("can't tell when you open an app"), 'sheet: skip explains consequence');
   assert(!!byLabel('Retry') && !!byLabel('Open App info') && !!byLabel('Skip for now'), 'sheet buttons');
   assert(!!byLabel(guide.help.restricted.scene.a11y), 'sheet illustration label');
@@ -287,7 +287,7 @@ async function checkOverlay(variantId, scale) {
   snapshot();
   await click("Can't find it?");
   assert(!text().includes('The switch is greyed out'), 'overlay has no restricted-settings section');
-  assert(text().includes("Can't find Project ScaleUp?"), 'overlay help');
+  assert(text().includes("Can't find ScaleUp?"), 'overlay help');
   await click('Close help');
 }
 

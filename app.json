@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Project ScaleUp",
+    "name": "ScaleUp",
     "slug": "project-scaleup",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -11,7 +11,7 @@
       "deploymentTarget": "18.0",
       "bundleIdentifier": "com.projectscaleup.app",
       "infoPlist": {
-        "NSCameraUsageDescription": "Project ScaleUp uses the camera to confirm you are present during focus sessions."
+        "NSCameraUsageDescription": "ScaleUp uses the camera to confirm you are present during focus sessions."
       },
       "entitlements": {
         "com.apple.developer.family-controls": true,
@@ -43,7 +43,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Project ScaleUp uses the camera to confirm you are present during focus sessions.",
+          "cameraPermission": "ScaleUp uses the camera to confirm you are present during focus sessions.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

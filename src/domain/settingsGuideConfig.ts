@@ -32,7 +32,7 @@ export type VariantConfig = {
   accessibilityPageRows: readonly string[];
   /** Title of the apps list page. */
   appsListTitle: string;
-  /** Neighbours of Project ScaleUp in the list, as the phone sorts them. */
+  /** Neighbours of ScaleUp in the list, as the phone sorts them. */
   appsListBefore: readonly string[];
   appsListAfter: readonly string[];
   /** The switch row on the app's own page. */
@@ -43,7 +43,7 @@ export type VariantConfig = {
   appInfoRows: readonly string[];
 };
 
-export const APP_NAME = 'Project ScaleUp';
+export const APP_NAME = 'ScaleUp';
 
 export const VARIANTS: Record<VariantId, VariantConfig> = {
   samsung: {
@@ -70,7 +70,7 @@ export const VARIANTS: Record<VariantId, VariantConfig> = {
     appsListTitle: 'Downloaded apps',
     appsListBefore: ['Live Transcribe'],
     appsListAfter: ['Select to Speak', 'Voice Access'],
-    toggleLabel: 'Use Project ScaleUp',
+    toggleLabel: 'Use ScaleUp',
     overlayListTitle: 'Display over other apps',
     overlayToggleLabel: 'Allow display over other apps',
     appInfoRows: ['Notifications', 'Permissions', 'Storage and cache'],
@@ -84,7 +84,7 @@ export const VARIANTS: Record<VariantId, VariantConfig> = {
     appsListTitle: 'Installed apps',
     appsListBefore: ['Live Transcribe'],
     appsListAfter: ['Select to Speak', 'Voice Access'],
-    toggleLabel: 'Use Project ScaleUp',
+    toggleLabel: 'Use ScaleUp',
     overlayListTitle: 'Display over other apps',
     overlayToggleLabel: 'Allow display over other apps',
     appInfoRows: ['Notifications', 'Permissions', 'Storage'],
@@ -207,7 +207,7 @@ function accessibilityGuide(variant: VariantConfig): PermissionGuideConfig {
       deny: 'Cancel',
       allow: 'Allow',
     },
-    a11y: 'Illustration: the switch for Project ScaleUp highlighted, with the Allow button on the dialog that follows',
+    a11y: 'Illustration: the switch for ScaleUp highlighted, with the Allow button on the dialog that follows',
   };
 
   return {

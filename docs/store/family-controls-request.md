@@ -18,10 +18,10 @@ App Group (register it and add it to all four): `group.com.projectscaleup.app`. 
 
 ## Text to paste (adjust the contact lines)
 
-**App name:** Project ScaleUp
+**App name:** ScaleUp
 
 **What does your app do?**
-Project ScaleUp is a focus timer for individuals. A person starts a timed session and the app confirms, using the front
+ScaleUp is a focus timer for individuals. A person starts a timed session and the app confirms, using the front
 camera analysed on device, that they stay at their desk. They also choose a short list of apps that distract them.
 During the session the app records, on the device, if they open one of those apps. When the session ends, only the apps
 they actually opened are locked for a short time (10 minutes plus 2 minutes per distraction, up to 60 minutes), so the

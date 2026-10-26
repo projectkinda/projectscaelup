@@ -48,7 +48,7 @@ export function PermissionStep(props: PermissionStepProps) {
 // Apple may not show its Screen Time popup again after a No, so a denied
 // user gets both paths: Settings, and asking again.
 const SCREEN_TIME_DENIED_HINT =
-  'Screen Time is off for Project ScaleUp. Turn it on in Settings > Screen Time, or ask again.';
+  'Screen Time is off for ScaleUp. Turn it on in Settings > Screen Time, or ask again.';
 
 const PRE_PROMPT: Record<'camera' | 'screenTime', { title: string; reason: string }> = {
   camera: {

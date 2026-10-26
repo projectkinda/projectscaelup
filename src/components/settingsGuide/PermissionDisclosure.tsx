@@ -1,5 +1,6 @@
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { legalEntries, UNHOSTED_CAPTION } from '../../config/legal';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { LEGAL_PAGES } from '../../config/legal';
+import { useLegalViewer } from '../../screens/LegalDocumentScreen';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../screens/onboarding/DoneStep';
@@ -19,13 +20,15 @@ type Props = {
 };
 
 function LegalLinks() {
-  const entries = legalEntries(['privacy', 'terms']);
-  if (!entries.length) return null;
+  const { open, viewer } = useLegalViewer();
   return (
     <View style={styles.legal}>
-      {entries.map(entry => entry.url
-        ? <Pressable key={entry.page} accessibilityRole="link" onPress={() => Linking.openURL(entry.url!)} hitSlop={8}><Text style={styles.legalLink}>{'Read our ' + entry.label}</Text></Pressable>
-        : <Text key={entry.page} testID={'legal-unhosted-' + entry.page} style={styles.legalUnhosted}>{'Read our ' + entry.label + ' (' + UNHOSTED_CAPTION + ')'}</Text>)}
+      {(['privacy', 'terms'] as const).map(page => (
+        <Pressable key={page} accessibilityRole="link" onPress={() => open(page)} hitSlop={8}>
+          <Text style={styles.legalLink}>{'Read our ' + LEGAL_PAGES[page].label}</Text>
+        </Pressable>
+      ))}
+      {viewer}
     </View>
   );
 }
@@ -119,7 +122,6 @@ const styles = StyleSheet.create({
   },
   bulletText: { flex: 1 },
   legal: { marginTop: 28, gap: 12 },
-  legalUnhosted: { color: colors.muted, ...typography.body, opacity: .7 },
   legalLink: { color: colors.pine, ...typography.body, fontWeight: '600', textDecorationLine: 'underline' },
   bar: {
     alignItems: 'center',

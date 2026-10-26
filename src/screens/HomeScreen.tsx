@@ -897,7 +897,7 @@ export function HomeScreen({
 
         Alert.alert(
           'Track time away from flagged apps?',
-          'Project ScaleUp can record when flagged apps are used on this device so it can show how long you stay away after sessions. Nothing leaves your phone.',
+          'ScaleUp can record when flagged apps are used on this device so it can show how long you stay away after sessions. Nothing leaves your phone.',
           [
             {
               text: 'Not now',

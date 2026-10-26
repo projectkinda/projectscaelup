@@ -16,7 +16,7 @@ export function TextInput({ style, maxFontSizeMultiplier = MAX_FONT_SCALE, ...pr
   return <NativeTextInput {...props} maxFontSizeMultiplier={maxFontSizeMultiplier} style={readableTextStyle(StyleSheet.flatten(style), fontScale)} />;
 }
 
-/** Inline color accents inherit the paragraph's font and line metrics unchanged. */
-export function InlineText({ style, ...props }: Omit<TextProps, 'style'> & { style?: Pick<TextStyle, 'color'> }) {
+/** Inline accents (color, or the semibold face) inherit the paragraph's size and line metrics unchanged. */
+export function InlineText({ style, ...props }: Omit<TextProps, 'style'> & { style?: Pick<TextStyle, 'color' | 'fontFamily'> }) {
   return <NativeText {...props} style={style} />;
 }

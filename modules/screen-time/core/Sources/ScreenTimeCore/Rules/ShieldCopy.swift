@@ -42,7 +42,7 @@ extension ScreenTimePolicy {
 
     // A shield can briefly outlive its reason until the next reconcile clears it.
     return ShieldCopy(
-      title: "Project ScaleUp",
+      title: "ScaleUp",
       subtitle: "Unlocking. Try again in a moment.",
       primaryButton: "OK",
       secondaryButton: nil

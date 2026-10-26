@@ -77,7 +77,7 @@ export function IosFlaggedApps({ status, paidUser, onStatusChange }: IosFlaggedA
         // Declining is a normal choice, so explain rather than log it.
         Alert.alert(
           'Screen Time access is needed',
-          'Allow Project ScaleUp in Settings › Screen Time to track distracting apps during focus sessions.',
+          'Allow ScaleUp in Settings › Screen Time to track distracting apps during focus sessions.',
         );
         return ScreenTime.getStatus();
       }

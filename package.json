@@ -36,7 +36,10 @@
     "web": "node scripts/start-web-with-coi.js",
     "check:settings-guide": "tsx scripts/settings-guide-check.ts && node scripts/settings-guide-ui-preview.cjs",
     "build:qa": "node scripts/build-qa-apk.cjs",
-    "verify:qa": "node scripts/verify-qa-build.cjs && tsx scripts/test-tools-check.ts"
+    "verify:qa": "node scripts/verify-qa-build.cjs && tsx scripts/test-tools-check.ts",
+    "build:legal": "tsx scripts/build-legal.ts",
+    "check:legal": "tsx scripts/build-legal.ts --check && tsx scripts/legal-check.ts",
+    "check:consent-ui": "node scripts/consent-ui-preview.cjs"
   },
   "private": true,
   "overrides": {

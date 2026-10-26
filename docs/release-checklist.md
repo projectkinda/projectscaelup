@@ -130,9 +130,12 @@ No screenshots, APKs, keystores or build outputs are committed.
 
 ## Legal and store privacy items (added 2026-10-21)
 
-- [ ] Legal pages hosted ([hosting-legal.md](hosting-legal.md)); URLs set in `src/config/legal.ts`.
-- [ ] Release gate: `RELEASE=1 npx tsx scripts/paywall-check.ts` passes (no ⚠ / `[PLACEHOLDER]` in `docs/store/site`, no legal link with a null URL).
+The legal text lives only in `docs/legal/*.md`; `npm run build:legal` regenerates `docs/store/site/` and `src/config/legalContent.generated.ts` (never edit those by hand). The app shows the documents itself and gates on agreement; changing an effective date changes `TERMS_VERSION` and asks every user to agree again.
+
+- [ ] Fill every `[PLACEHOLDER]` in `docs/legal/*.md`, run `npm run build:legal`, commit the regenerated files.
+- [ ] Release gate: `RELEASE=1 npx tsx scripts/legal-check.ts` and `RELEASE=1 npx tsx scripts/paywall-check.ts` pass (generated files fresh, no ⚠ / `[PLACEHOLDER]` in `docs/legal` or `docs/store/site`, no "Project ScaleUp" in user-facing files).
+- [ ] Host docs/store/site and enter the privacy policy URL (and Terms/EULA link for Apple) in Play Console and App Store Connect ([hosting-legal.md](hosting-legal.md)). Hosting is store-only; `LEGAL_PAGES` urls in `src/config/legal.ts` are optional and only add a "View online" link.
 - [ ] Play Console: privacy policy URL; Accessibility API declaration matches the policy's accessibility section; specialUse FGS declaration; Data safety form per `store/submission-checklist.md`.
 - [ ] **Backup decision:** `allowBackup="true"` means history, flagged apps, rules and settings can be copied to the user's Google backup. The policy says so. Recommended: if you want "data never leaves the device" to be literally true, set `android:allowBackup="false"` (or add `dataExtractionRules`/`fullBackupContent` excludes) and drop the backup paragraph from `privacy.html`. Not changed here.
 - [ ] Paywall: price/period supplied by RevenueCat into `src/config/subscription.ts`; with Pro live, update the Purchases section of the policy.
-- [ ] Lawyer review of `terms.html` and `privacy.html`.
+- [ ] Lawyer review of `docs/legal/terms.md` and `privacy.md`.

@@ -4,7 +4,7 @@
 
 ## Notes for the reviewer
 
-Project ScaleUp is a focus timer. There is no account or login, and the app makes no network requests.
+ScaleUp is a focus timer. There is no account or login, and the app makes no network requests.
 
 **To try it (about 2 minutes):**
 1. Open the app and tap *Get started*.

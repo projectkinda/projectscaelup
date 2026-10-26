@@ -1,4 +1,4 @@
-# App Store listing: Project ScaleUp (iPhone)
+# App Store listing: ScaleUp (iPhone)
 
 Everything App Store Connect asks for, ready to paste. Limits are Apple's; counts are checked by
 `python3 scripts/store/check_listing.py`. **Items marked ⚠ need a decision or a value only you have.**
@@ -7,7 +7,7 @@ Everything App Store Connect asks for, ready to paste. Limits are Apple's; count
 
 | Field | Value | Limit |
 | --- | --- | --- |
-| App name | ⚠ **Project ScaleUp** (working title; the name must be unique on the App Store, so have 2 to 3 fallbacks ready, for example "ScaleUp Focus") | 30 |
+| App name | ⚠ **ScaleUp** (working title; the name must be unique on the App Store, so have 2 to 3 fallbacks ready, for example "ScaleUp Focus") | 30 |
 | Subtitle | Focus timer that keeps you put | 30 |
 | Bundle ID | `com.projectscaleup.app` | |
 | Primary category | Productivity | |
@@ -23,14 +23,14 @@ Start a timer, sit down and stay put. The camera checks you're still at your des
 
 ## Description
 
-Project ScaleUp is a focus timer that holds you to it.
+ScaleUp is a focus timer that holds you to it.
 
 Pick a mode, start the timer and get to work. While the timer runs, the front camera checks that you're still at your desk. If you wander off, it's counted. If you open one of the apps you flagged as a distraction, that's counted too. Nothing is judged mid-session: you can use your phone, and you find out afterwards.
 
 HOW IT WORKS
 • Choose a mode: Deep Work (50 min), Study (45 min) or Creative Work (60 min). Each mode remembers the length you last used.
 • Start the timer. The camera confirms you're present. Pause up to twice per session if life happens.
-• Flag the apps that pull you away. Project ScaleUp notices when you open them during a session, using Apple's Screen Time, so it never learns which apps you chose.
+• Flag the apps that pull you away. ScaleUp notices when you open them during a session, using Apple's Screen Time, so it never learns which apps you chose.
 • When the session ends, the apps you actually used are locked for a while. The more distractions, the longer the lock.
 • Prefer a stricter session? Turn on strict mode and flagged apps are locked while the timer runs.
 
@@ -44,7 +44,7 @@ PRIVATE BY DESIGN
 • Your flagged apps are chosen in Apple's own picker and stay hidden from the app. Sessions and progress stay on your device.
 • No account, no ads and no tracking.
 
-Project ScaleUp needs two permissions to work: Camera, to check you're at your desk, and Screen Time, to notice and lock the apps you pick. You can change either in Settings at any time.
+ScaleUp needs two permissions to work: Camera, to check you're at your desk, and Screen Time, to notice and lock the apps you pick. You can change either in Settings at any time.
 
 ## Keywords (comma-separated, no spaces after commas)
 

@@ -12,6 +12,9 @@ import {
   resetOnboardingProgress,
   setAppState,
 } from './src/data/appStateRepository';
+import { loadConsentGate } from './src/data/legalConsentRepository';
+import { CONSENT_TITLE_FIRST, type ConsentGate } from './src/domain/legalConsent';
+import { ConsentScreen } from './src/screens/onboarding/ConsentStep';
 import { drainAwayLog, purgeOldAwayLog } from './src/domain/awayTime';
 import { sweepPresencePhotoCacheQuietly } from './src/domain/frameCleanup';
 import { reconcileScreenTime } from './src/domain/iosScreenTime';
@@ -56,11 +59,25 @@ function App(): React.JSX.Element {
   const [requiredPermissions, setRequiredPermissions] =
     useState<RequiredPermissionStatus | null>(null);
   const [sessionActive, setSessionActive] = useState(false);
+  // null while loading. A blocked gate shows the consent screen before anything else.
+  const [consent, setConsent] = useState<{ gate: ConsentGate; step: string | null } | null>(null);
   const didApplyResetOnboardingRef = useRef(false);
   const launchGateRevision = useRef(0);
   const restartingOnboarding = useRef(false);
 
   useEffect(() => startAppRulesSync(), []);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([loadConsentGate(), getAppState(ONBOARDING_STEP_KEY)])
+      .then(([gate, step]) => { if (!cancelled) setConsent({ gate, step }); })
+      .catch(error => {
+        warn('Failed to read legal consent:', error);
+        // Fail closed: an unreadable record is the same as no agreement.
+        if (!cancelled) setConsent({ gate: { allowed: false, title: CONSENT_TITLE_FIRST, updated: false }, step: null });
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => onLiveTimerOpen(() => {
     setActiveScreen('home');
@@ -207,7 +224,7 @@ function App(): React.JSX.Element {
     }
   };
 
-  if ((!fontsLoaded && !fontError) || gate === 'loading' || !tierReady) {
+  if ((!fontsLoaded && !fontError) || gate === 'loading' || !tierReady || !consent) {
     return (
       <GestureHandlerRootView style={styles.root}>
         <SafeAreaProvider>
@@ -216,6 +233,28 @@ function App(): React.JSX.Element {
             backgroundColor={colors.background}
           />
           <View style={styles.root} />
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
+    );
+  }
+
+  // A first-time user in onboarding sees Welcome, then the consent step inside the flow. Everyone
+  // else without a current agreement (existing installs, a new terms version, someone already past
+  // Welcome) is stopped here, before Home, a permission step or the paywall.
+  const consentInFlow =
+    gate === 'onboarding' &&
+    !consent.gate.allowed &&
+    !consent.gate.updated &&
+    (consent.step === null || consent.step === 'welcome' || consent.step === 'consent');
+  if (!consent.gate.allowed && !consentInFlow) {
+    return (
+      <GestureHandlerRootView style={styles.root}>
+        <SafeAreaProvider>
+          <StatusBar barStyle="light-content" backgroundColor={colors.background} />
+          <ConsentScreen
+            title={consent.gate.title}
+            onAgreed={() => setConsent(current => ({ gate: { allowed: true }, step: current?.step ?? null }))}
+          />
         </SafeAreaProvider>
       </GestureHandlerRootView>
     );
@@ -233,6 +272,7 @@ function App(): React.JSX.Element {
             mode="onboarding"
             initialStatus={requiredPermissions}
             onComplete={completeOnboarding}
+            onConsentAccepted={() => setConsent(current => ({ gate: { allowed: true }, step: current?.step ?? null }))}
           />
         </SafeAreaProvider>
       </GestureHandlerRootView>

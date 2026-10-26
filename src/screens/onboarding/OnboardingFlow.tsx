@@ -5,14 +5,17 @@ import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
 import { ScreenTime } from '../../../modules/screen-time';
 import { getAppState, setAppState } from '../../data/appStateRepository';
+import { loadConsentGate } from '../../data/legalConsentRepository';
 import { loadSettingsData } from '../../data/settingsRepository';
 import {
   getRequiredPermissionStatus,
   type RequiredPermissionStatus,
 } from '../../domain/onboardingState';
 import { colors } from '../../theme/tokens';
+import { CONSENT_TITLE_FIRST } from '../../domain/legalConsent';
 import { AppsStep } from './AppsStep';
 import { DoneStep } from './DoneStep';
+import { ConsentScreen } from './ConsentStep';
 import { IosAppsStep } from './IosAppsStep';
 import {
   PermissionsHub,
@@ -26,17 +29,19 @@ type OnboardingFlowProps = {
   initialStatus?: RequiredPermissionStatus | null;
   onComplete?: () => void;
   onPermissionsReady?: () => void;
+  /** Called once the user agrees to the Terms and Privacy Policy on the consent step. */
+  onConsentAccepted?: () => void;
 };
 
 const ONBOARDING_STEP_KEY = 'onboarding_step';
-type OnboardingStep = 'welcome' | 'apps' | 'permissions' | 'done';
+type OnboardingStep = 'welcome' | 'consent' | 'apps' | 'permissions' | 'done';
 
 // Apple's app picker only opens once Screen Time is approved, so iPhone asks
 // for permissions before apps. Android picks apps first.
 const steps: readonly OnboardingStep[] =
   Platform.OS === 'ios'
-    ? ['welcome', 'permissions', 'apps', 'done']
-    : ['welcome', 'apps', 'permissions', 'done'];
+    ? ['welcome', 'consent', 'permissions', 'apps', 'done']
+    : ['welcome', 'consent', 'apps', 'permissions', 'done'];
 
 function isOnboardingStep(value: string | null): value is OnboardingStep {
   return steps.includes(value as OnboardingStep);
@@ -63,6 +68,7 @@ export function OnboardingFlow({
   initialStatus,
   onComplete,
   onPermissionsReady,
+  onConsentAccepted,
 }: OnboardingFlowProps) {
   const [currentStep, setCurrentStep] = useState<OnboardingStep>(
     mode === 'gate' ? 'permissions' : 'welcome',
@@ -120,12 +126,13 @@ export function OnboardingFlow({
     let cancelled = false;
 
     async function restoreStep() {
-      const [savedStepValue, permissionStatus, flaggedApps, appCount] =
+      const [savedStepValue, permissionStatus, flaggedApps, appCount, consentGate] =
         await Promise.all([
           getAppState(ONBOARDING_STEP_KEY),
           getRequiredPermissionStatus(),
           loadSettingsData().then(data => data.flaggedApps),
           flaggedAppCount(),
+          loadConsentGate(),
         ]);
 
       if (cancelled) {
@@ -142,6 +149,7 @@ export function OnboardingFlow({
 
       // Resume at the first unfinished step the saved one is past.
       const unfinished = [
+        { step: 'consent' as const, done: consentGate.allowed },
         { step: 'apps' as const, done: appCount > 0 },
         { step: 'permissions' as const, done: permissionStatus.all },
       ].sort((a, b) => stepIndex(a.step) - stepIndex(b.step));
@@ -181,7 +189,7 @@ export function OnboardingFlow({
   usePickerBack('', () => {}, () => {
     if (permissionStep) { setPermissionStep(null); void refreshStatus(); }
     else goBack();
-  }, !(mode === 'onboarding' && currentStep === 'apps' && Platform.OS === 'android'));
+  }, !(mode === 'onboarding' && ((currentStep === 'apps' && Platform.OS === 'android') || currentStep === 'consent')));
 
   if (!status || isRestoringStep) {
     return (
@@ -207,6 +215,19 @@ export function OnboardingFlow({
 
   if (mode === 'onboarding' && currentStep === 'welcome') {
     return <WelcomeStep onContinue={() => void moveToStep(stepAfter('welcome'))} />;
+  }
+
+  if (mode === 'onboarding' && currentStep === 'consent') {
+    return (
+      <ConsentScreen
+        title={CONSENT_TITLE_FIRST}
+        onBack={goBack}
+        onAgreed={() => {
+          onConsentAccepted?.();
+          void moveToStep(stepAfter('consent'));
+        }}
+      />
+    );
   }
 
   if (mode === 'onboarding' && currentStep === 'apps' && Platform.OS === 'ios') {

@@ -65,7 +65,7 @@ live (needs the account), or hide Pro surfaces on iOS for 1.0. Options and impac
 
 ## Legal pages, store forms and open legal items (added 2026-10-21)
 
-Pages: `site/terms.html`, `site/privacy.html` (Android + iPhone), `site/support.html`, `site/index.html`. Hosting steps: `../hosting-legal.md`. In-app links come from `src/config/legal.ts` and stay hidden until each URL is set.
+Pages: `site/terms.html`, `site/privacy.html` (Android + iPhone), `site/support.html`, `site/index.html`, generated from `docs/legal/*.md` by `npm run build:legal` (edit the markdown, never the HTML). Hosting steps: `../hosting-legal.md`. The app renders the same text itself (consent screen, Settings > About, paywall footer); `src/config/legal.ts` urls only add an optional "View online" link.
 
 - **Google Play Console, privacy policy URL:** App content > Privacy policy: the hosted `privacy.html` URL.
 - **Accessibility API declaration:** the policy has an "Accessibility service" section describing it: one event type (window came to front), package and class name only, `canRetrieveWindowContent=false`, flagged apps only, on-device, not an accessibility tool. Keep the policy URL live and consistent with the declaration and the in-app disclosure (`settingsGuideConfig.ts`).
@@ -80,7 +80,7 @@ Pages: `site/terms.html`, `site/privacy.html` (Android + iPhone), `site/support.
 - [ ] Support/contact email
 - [ ] Governing law / jurisdiction (and liability cap, if any)
 - [ ] Effective date
-- [ ] Host the pages and set the URLs in `src/config/legal.ts`
+- [ ] Host docs/store/site and enter the privacy policy URL (and Terms/EULA link for Apple) in Play Console and App Store Connect (hosting is store-only; the app shows the documents itself)
 - [ ] Lawyer review of Terms and Privacy Policy before launch
 - [ ] Decide on `allowBackup` (see release checklist) and add an in-app "delete my data" if wanted
 - [ ] Re-issue the policy and Data safety/privacy label when RevenueCat goes live

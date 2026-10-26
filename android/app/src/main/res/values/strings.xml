@@ -1,5 +1,5 @@
 <resources>
-  <string name="app_name">Project ScaleUp</string>
+  <string name="app_name">ScaleUp</string>
   <string name="accessibility_service_description">Used to detect when flagged apps are opened, record flagged-app use on this device only, and lock those apps after a focus session if used too long.</string>
-  <string name="lockdown_notification_title">Project ScaleUp lockdown active</string>
+  <string name="lockdown_notification_title">ScaleUp lockdown active</string>
 </resources>

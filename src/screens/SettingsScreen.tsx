@@ -56,7 +56,9 @@ import {
 import { LockdownModule } from '../domain/lockdownModule';
 import { IosFlaggedApps } from '../components/IosFlaggedApps';
 import { ScreenTime, type ScreenTimeStatus } from '../../modules/screen-time';
-import { APP_VERSION, legalEntries, UNHOSTED_CAPTION } from '../config/legal';
+import { APP_VERSION, LEGAL_PAGES, type LegalPage } from '../config/legal';
+import { loadConsentRecord } from '../data/legalConsentRepository';
+import { useLegalViewer } from './LegalDocumentScreen';
 import { restorePurchases } from '../domain/purchases';
 import { isAwayTrackingSupported } from '../domain/awayPlatform';
 import {
@@ -214,6 +216,15 @@ export function SettingsScreen({ isActive, onNavigate, onRestartOnboarding, canR
     useState<TestTierOverride>(() => getTestTierOverride());
   const [liveTimerStyle, setLiveTimerStyle] = useState<LiveTimerStyle | null>(getLiveTimerStyleOverride);
   const [liveTimerStyleOutput, setLiveTimerStyleOutput] = useState('');
+  const { open: openLegal, viewer: legalViewer } = useLegalViewer();
+  const [agreedVersion, setAgreedVersion] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isActive) return;
+    loadConsentRecord()
+      .then(record => setAgreedVersion(record?.version ?? null))
+      .catch(error => warn('Failed to read legal consent:', error));
+  }, [isActive]);
   const changeLiveTimerStyle = () => {
     if (!TIER_SWITCHER_ENABLED || Platform.OS !== 'android') return;
     const next = liveTimerStyle === 'standard' ? 'custom' : 'standard';
@@ -942,22 +953,16 @@ export function SettingsScreen({ isActive, onNavigate, onRestartOnboarding, canR
                 <Text style={styles.sectionLabel}>About</Text>
                 <View style={styles.panelShell}>
                   <LinearGradient colors={['#333333', '#141414']} style={styles.panel}>
-                    {legalEntries().map(entry => entry.url ? (
+                    {(['terms', 'privacy', 'support'] as LegalPage[]).map(page => (
                       <Pressable
-                        key={entry.page}
-                        accessibilityRole="link"
-                        onPress={() => Linking.openURL(entry.url!)}
+                        key={page}
+                        testID={'about-' + page}
+                        accessibilityRole="button"
+                        onPress={() => openLegal(page)}
                         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
                       >
-                        <Text style={styles.addText}>{entry.label}</Text>
+                        <Text style={styles.addText}>{LEGAL_PAGES[page].label}</Text>
                       </Pressable>
-                    ) : (
-                      <View key={entry.page} testID={'about-unhosted-' + entry.page} style={styles.row}>
-                        <View style={styles.rowTextWrap}>
-                          <Text style={styles.rowTitle}>{entry.label}</Text>
-                        </View>
-                        <Text style={styles.tierText}>{UNHOSTED_CAPTION}</Text>
-                      </View>
                     ))}
                     <View style={styles.row}>
                       <View style={styles.rowTextWrap}>
@@ -967,6 +972,10 @@ export function SettingsScreen({ isActive, onNavigate, onRestartOnboarding, canR
                     </View>
                   </LinearGradient>
                 </View>
+                {agreedVersion ? (
+                  <Text testID="about-agreed-version" style={styles.agreedLine}>{'Agreed to terms version ' + agreedVersion}</Text>
+                ) : null}
+                {legalViewer}
               </View>
 
               {TIER_SWITCHER_ENABLED ? (
@@ -1317,6 +1326,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.mutedRust,
   },
   attentionPillText: { color: colors.warmWhite },
+  agreedLine: { color: colors.muted, ...typography.caption, marginTop: 8, paddingHorizontal: 4 },
   tierText: {
     color: colors.ink,
     ...typography.body,
