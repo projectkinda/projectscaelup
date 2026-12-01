@@ -1,47 +1,100 @@
 import { typography } from '../../theme/typography';
 import { Text } from '../../components/AppText';
-import { LinearGradient } from 'expo-linear-gradient';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Pressable,
+  BackHandler,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PillButton } from '../../components/settingsGuide/PillButton';
 import { colors, layout } from '../../theme/tokens';
+import { DeskIllustration, LockedAppIllustration, TimerIllustration } from './IntroIllustrations';
 
 type WelcomeStepProps = {
   onContinue: () => void;
 };
 
+const PAGES = [
+  {
+    Illustration: TimerIllustration,
+    title: 'Sit down. Stay put.',
+    body: 'Start a timer for the work in front of you. Finished sessions add to your tally.',
+  },
+  {
+    Illustration: DeskIllustration,
+    title: 'Stay at your desk.',
+    body: "While a session runs, the camera checks you're still there. It's checked on your phone, and nothing is kept or sent.",
+  },
+  {
+    Illustration: LockedAppIllustration,
+    title: 'Apps get locked.',
+    body: 'The app notices when you open apps that pull you away. Those apps are locked afterwards.',
+  },
+];
+
+/** The three illustrated intro pages. Swipe or tap Next; Android back goes one page back. */
 export function WelcomeStep({ onContinue }: WelcomeStepProps) {
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const [page, setPage] = useState(0);
+  const pager = useRef<ScrollView>(null);
+  const last = page === PAGES.length - 1;
+  const art = Math.round(Math.min(280, width - 64, height * 0.34));
+
+  const show = useCallback((index: number) => {
+    setPage(index);
+    pager.current?.scrollTo({ x: index * width, animated: true });
+  }, [width]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (page === 0) return false;
+      show(page - 1);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [page, show]);
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom + 12 }]}>
       <ScrollView
+        ref={pager}
+        horizontal
+        pagingEnabled
         bounces={false}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[
-          styles.scrollContent,
-          {
-            paddingTop: insets.top + 40,
-            paddingBottom: insets.bottom + 112,
-          },
-        ]}
+        showsHorizontalScrollIndicator={false}
+        style={styles.pager}
+        onMomentumScrollEnd={event => setPage(Math.round(event.nativeEvent.contentOffset.x / width))}
       >
-        <View style={styles.content}>
-          <View style={styles.animationSlot} />
-          <Text style={styles.title}>Sit down. Stay put.</Text>
-          <Text style={styles.body}>
-            Start a timer. The camera checks you're still at your desk, and the
-            app notices when you open apps that pull you away. Get distracted,
-            and those apps are locked afterwards.
-          </Text>
-        </View>
+        {PAGES.map(({ Illustration, title, body }, index) => (
+          <ScrollView
+            key={title}
+            testID={'intro-page-' + index}
+            style={{ width }}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.pageContent}
+            accessibilityElementsHidden={index !== page}
+            importantForAccessibility={index === page ? 'auto' : 'no-hide-descendants'}
+          >
+            <View style={styles.content}>
+              <View style={styles.art}><Illustration size={art} /></View>
+              <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+              <Text style={styles.body}>{body}</Text>
+            </View>
+          </ScrollView>
+        ))}
       </ScrollView>
-      <PrimaryBar label="Get started" onPress={onContinue} bottomInset={insets.bottom} />
+
+      <View style={styles.footer}>
+        <View accessible accessibilityLabel={'Page ' + (page + 1) + ' of ' + PAGES.length} style={styles.dots}>
+          {PAGES.map((item, index) => <View key={item.title} style={[styles.dot, index === page && styles.dotActive]} />)}
+        </View>
+        <PillButton label={last ? 'Get started' : 'Next'} onPress={() => (last ? onContinue() : show(page + 1))} />
+      </View>
     </View>
   );
 }
@@ -61,27 +114,10 @@ export function PrimaryBar({
 }) {
   return (
     <View style={[styles.bottomBar, inline && { position: 'relative' }, { paddingBottom: bottomInset + 18 }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled }}
-        disabled={disabled}
-        onPress={onPress}
-        style={({ pressed }) => [
-          styles.primaryShell,
-          pressed && styles.pressed,
-          disabled && styles.disabledShell,
-        ]}
-      >
-        <LinearGradient
-          colors={['#333333', '#141414']}
-          pointerEvents="none"
-          style={styles.primaryButton}
-        >
-          <Text style={[styles.primaryLabel, disabled && styles.disabledLabel]}>
-            {label}
-          </Text>
-        </LinearGradient>
-      </Pressable>
+      {/* Flat: a faded button with Android elevation draws its shadow through itself. */}
+      <View style={styles.primary}>
+        <PillButton label={label} disabled={disabled} onPress={onPress} />
+      </View>
     </View>
   );
 }
@@ -91,29 +127,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  scrollContent: {
-    flexGrow: 1,
-    alignItems: 'center',
-  },
-  content: {
-    width: '100%',
-    maxWidth: layout.contentMaxWidth,
-    paddingHorizontal: layout.horizontalPadding,
-  },
-  animationSlot: {
-    height: 220,
-  },
-  title: {
-    color: colors.ink,
-    ...typography.display,
-    fontWeight: '800',
-  },
-  body: {
-    marginTop: 18,
-    color: colors.muted,
-    ...typography.subheading,
-    fontWeight: '600',
-  },
+  pager: { flex: 1 },
+  pageContent: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 24 },
+  content: { width: '100%', maxWidth: layout.contentMaxWidth, paddingHorizontal: layout.horizontalPadding + 8 },
+  art: { alignItems: 'center', marginBottom: 32 },
+  title: { color: colors.ink, ...typography.title, fontWeight: '600', textAlign: 'center' },
+  body: { marginTop: 14, color: colors.muted, ...typography.subheading, textAlign: 'center' },
+  footer: { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center', paddingHorizontal: layout.horizontalPadding, gap: 16 },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.panelTop },
+  dotActive: { width: 24, backgroundColor: colors.ink },
   bottomBar: {
     position: 'absolute',
     left: 0,
@@ -123,39 +146,5 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     backgroundColor: colors.background,
   },
-  primaryShell: {
-    width: '100%',
-    maxWidth: layout.contentMaxWidth,
-    alignSelf: 'center',
-    height: 53,
-    borderRadius: 12,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 8,
-  },
-  primaryButton: {
-    flex: 1,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.10)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryLabel: {
-    color: colors.warmWhite,
-    ...typography.body,
-    fontWeight: '600',
-  },
-  disabledShell: {
-    opacity: 0.44,
-  },
-  disabledLabel: {
-    color: 'rgba(253, 251, 246, 0.6)',
-  },
-  pressed: {
-    opacity: 0.82,
-    transform: [{ scale: 0.995 }],
-  },
+  primary: { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' },
 });

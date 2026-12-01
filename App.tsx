@@ -34,6 +34,7 @@ import { HistoryScreen } from './src/screens/HistoryScreen';
 import { OnboardingFlow } from './src/screens/onboarding/OnboardingFlow';
 import { PaywallProvider } from './src/components/PaywallProvider';
 import { SettingsScreen } from './src/screens/SettingsScreen';
+import { SPLASH_MS, SplashView } from './src/screens/SplashView';
 import { colors } from './src/theme/tokens';
 
 type AppScreen = 'home' | 'history' | 'settings';
@@ -61,11 +62,17 @@ function App(): React.JSX.Element {
   const [sessionActive, setSessionActive] = useState(false);
   // null while loading. A blocked gate shows the consent screen before anything else.
   const [consent, setConsent] = useState<{ gate: ConsentGate; step: string | null } | null>(null);
+  const [splashDone, setSplashDone] = useState(false);
   const didApplyResetOnboardingRef = useRef(false);
   const launchGateRevision = useRef(0);
   const restartingOnboarding = useRef(false);
 
   useEffect(() => startAppRulesSync(), []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSplashDone(true), SPLASH_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -224,7 +231,7 @@ function App(): React.JSX.Element {
     }
   };
 
-  if ((!fontsLoaded && !fontError) || gate === 'loading' || !tierReady || !consent) {
+  if ((!fontsLoaded && !fontError) || gate === 'loading' || !tierReady || !consent || !splashDone) {
     return (
       <GestureHandlerRootView style={styles.root}>
         <SafeAreaProvider>
@@ -232,7 +239,7 @@ function App(): React.JSX.Element {
             barStyle="light-content"
             backgroundColor={colors.background}
           />
-          <View style={styles.root} />
+          {fontsLoaded || fontError ? <SplashView /> : <View style={styles.root} />}
         </SafeAreaProvider>
       </GestureHandlerRootView>
     );

@@ -3,6 +3,7 @@ import { warn } from '../../domain/releaseLog';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
+import { Camera } from 'expo-camera';
 import { ScreenTime } from '../../../modules/screen-time';
 import { getAppState, setAppState } from '../../data/appStateRepository';
 import { loadConsentGate } from '../../data/legalConsentRepository';
@@ -13,6 +14,12 @@ import {
 } from '../../domain/onboardingState';
 import { colors } from '../../theme/tokens';
 import { CONSENT_TITLE_FIRST } from '../../domain/legalConsent';
+import { isAwayTrackingSupported } from '../../domain/awayPlatform';
+import {
+  AWAY_TRACKING_PROMPTED_KEY,
+  isAwayTrackingOptedIn,
+  setAwayTrackingEnabled,
+} from '../../domain/awayTime';
 import { AppsStep } from './AppsStep';
 import { DoneStep } from './DoneStep';
 import { ConsentScreen } from './ConsentStep';
@@ -82,6 +89,9 @@ export function OnboardingFlow({
   const [selectedAppIds, setSelectedAppIds] = useState<string[]>([]);
   const [selectionInitialized, setSelectionInitialized] = useState(false);
   const updateSelectedAppIds = useCallback((ids: string[]) => { setSelectedAppIds(ids); setSelectionInitialized(true); }, []);
+  const [awayOn, setAwayOn] = useState(false);
+  const [awaySaving, setAwaySaving] = useState(false);
+  const [awaySaveFailed, setAwaySaveFailed] = useState(false);
   const [isRestoringStep, setIsRestoringStep] = useState(mode === 'onboarding');
 
   const refreshStatus = useCallback(async () => {
@@ -104,6 +114,47 @@ export function OnboardingFlow({
     setCurrentStep(step);
     await setAppState(ONBOARDING_STEP_KEY, step);
   }, []);
+
+  const offerAway = mode === 'onboarding' && isAwayTrackingSupported();
+
+  useEffect(() => {
+    if (!offerAway) return;
+    isAwayTrackingOptedIn()
+      .then(setAwayOn)
+      .catch(error => warn('Failed to read away-time choice:', error));
+  }, [offerAway]);
+
+  const answerAway = async (enable: boolean): Promise<boolean> => {
+    setAwaySaving(true);
+    setAwaySaveFailed(false);
+    try {
+      if (enable) {
+        await setAwayTrackingEnabled(true);
+        setAwayOn(true);
+      }
+      await setAppState(AWAY_TRACKING_PROMPTED_KEY, 'true');
+      return true;
+    } catch (error) {
+      warn('Failed to save away-time choice:', error);
+      setAwaySaveFailed(true);
+      return false;
+    } finally {
+      setAwaySaving(false);
+    }
+  };
+
+  // One tap from the camera page to the system pop-up. If the phone will no longer ask, the
+  // camera screen takes over and offers Settings.
+  const allowCamera = async () => {
+    try {
+      const result = await Camera.requestCameraPermissionsAsync();
+      if (result.status !== 'granted' && !result.canAskAgain) setPermissionStep('camera');
+      await refreshStatus();
+    } catch (error) {
+      warn('Failed to request camera permission:', error);
+      setPermissionStep('camera');
+    }
+  };
 
   useEffect(() => {
     if (!status) {
@@ -189,7 +240,8 @@ export function OnboardingFlow({
   usePickerBack('', () => {}, () => {
     if (permissionStep) { setPermissionStep(null); void refreshStatus(); }
     else goBack();
-  }, !(mode === 'onboarding' && ((currentStep === 'apps' && Platform.OS === 'android') || currentStep === 'consent')));
+    // Welcome and consent handle Android back themselves.
+  }, !(mode === 'onboarding' && ((currentStep === 'apps' && Platform.OS === 'android') || currentStep === 'consent' || currentStep === 'welcome')) && !(currentStep === 'permissions' && !permissionStep));
 
   if (!status || isRestoringStep) {
     return (
@@ -206,7 +258,9 @@ export function OnboardingFlow({
         status={status}
         onBack={() => {
           setPermissionStep(null);
-          void refreshStatus();
+          void refreshStatus().then(next => {
+            if (mode === 'onboarding' && next.all && !offerAway) void moveToStep(stepAfter('permissions'));
+          });
         }}
         onStatusChange={setStatus}
       />
@@ -263,6 +317,11 @@ export function OnboardingFlow({
         status={status}
         onBack={mode === 'onboarding' ? goBack : undefined}
         onOpenStep={setPermissionStep}
+        onAllowCamera={() => void allowCamera()}
+        awayOn={awayOn}
+        awaySaving={awaySaving}
+        awaySaveFailed={awaySaveFailed}
+        onAnswerAway={offerAway ? answerAway : undefined}
         onContinue={() => void moveToStep(stepAfter('permissions'))}
       />
     );

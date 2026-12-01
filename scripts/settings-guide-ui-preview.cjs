@@ -333,7 +333,7 @@ const plugins = [{
     mock(/^react-native$/, 'native', native);
     mock(/^react-native-safe-area-context$/, 'safe', 'export const useSafeAreaInsets=()=>({top:24,bottom:24,left:0,right:0});');
     mock(/^react-native-svg$/, 'svg',
-      "import React from'react';const make=tag=>({children,accessible,accessibilityElementsHidden,importantForAccessibility,testID,...props})=>React.createElement(tag,{'data-testid':testID,...props},children);export default make('svg');export const Path=make('path');export const Rect=make('rect');export const Circle=make('circle');");
+      "import React from'react';const make=tag=>({children,accessible,accessibilityElementsHidden,importantForAccessibility,testID,...props})=>React.createElement(tag,{'data-testid':testID,...props},children);export default make('svg');export const G=make('g');export const Path=make('path');export const Rect=make('rect');export const Circle=make('circle');");
     mock(/^expo-linear-gradient$/, 'gradient',
       "import React from'react';import{View}from'react-native-web';export const LinearGradient=({colors,...props})=><View {...props}/>;");
   },

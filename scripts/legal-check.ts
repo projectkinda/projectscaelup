@@ -13,6 +13,7 @@ import {
   consentTransition,
   deriveTermsVersion,
   evaluateConsentGate,
+  hasScrolledToEnd,
   parseConsentRecord,
   serializeConsentRecord,
   type ConsentEvent,
@@ -79,6 +80,11 @@ console.log('PASS TERMS_VERSION derives from the front-matter effective dates');
   assert.deepEqual(consentTransition('declined', 'reviewAgain'), { state: 'review', effect: 'none' });
   assert.deepEqual(consentTransition('declined', 'back'), { state: 'review', effect: 'none' });
   assert.deepEqual(consentTransition('review', 'back'), { state: 'review', effect: 'none' });
+  assert.equal(hasScrolledToEnd(0, 400, 3000), false, 'top of the Terms is not read');
+  assert.equal(hasScrolledToEnd(2500, 400, 3000), false, 'near the end is not read');
+  assert.equal(hasScrolledToEnd(2600, 400, 3000), true, 'end reached');
+  assert.equal(hasScrolledToEnd(0, 0, 3000), false, 'unmeasured box');
+  assert.equal(hasScrolledToEnd(0, 400, 0), false, 'unmeasured content');
   console.log('PASS consent state machine: blocked without a current record, decline saves nothing, back never bypasses');
 }
 
@@ -98,6 +104,7 @@ console.log('PASS TERMS_VERSION derives from the front-matter effective dates');
   ]) assert(consent.includes(text), 'ConsentStep copy: ' + text);
   assert(/Platform\.OS === 'android'[\s\S]{0,80}Close app/.test(consent), 'Close app is Android only');
   assert(!/checked|Switch|Checkbox/.test(consent), 'no tick box');
+  assert(consent.includes('<LegalBlocks page="terms" />') && /disabled=\{!readToEnd/.test(consent) && /if \(!readToEnd/.test(consent), 'Agree waits until the Terms are scrolled to the end');
   const repo = read('src/data/legalConsentRepository.ts');
   assert(/setAppState\(LEGAL_CONSENT_KEY/.test(repo) && !/fetch\(|XMLHttpRequest/.test(repo), 'consent is stored locally only');
   const viewer = read('src/screens/LegalDocumentScreen.tsx');

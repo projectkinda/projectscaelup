@@ -1,7 +1,9 @@
 package com.projectscaleup.app
 
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.provider.Settings
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
@@ -27,8 +29,19 @@ class UsageTrackingBridge(
 
   @ReactMethod
   fun openAccessibilitySettings() {
+    // Ask Settings to scroll to and highlight our row. Unofficial (the keys are the Settings
+    // app's own), so a phone that doesn't know them just opens the list as before.
+    val service = ComponentName(
+      reactApplicationContext,
+      UsageTrackingAccessibilityService::class.java,
+    ).flattenToString()
     val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
       addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      putExtra(":settings:fragment_args_key", service)
+      putExtra(
+        ":settings:show_fragment_args",
+        Bundle().apply { putString(":settings:fragment_args_key", service) },
+      )
     }
     reactApplicationContext.startActivity(intent)
   }

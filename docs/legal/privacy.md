@@ -41,6 +41,15 @@ If you turn it on in Android Settings, ScaleUp's accessibility service tells the
 
 You can turn it off at any time in Android Settings > Accessibility. Without it, app tracking and blocking stop; the timer and camera check still work.
 
+### Away time (optional)
+
+Away time is off until you turn it on in the app. When it is on, ScaleUp records when one of your flagged apps is used, including outside focus sessions, so it can show how long you stayed away from them after a session. It works only while the accessibility service is on.
+
+- Each record holds the app's identifier and the time it was used. The app also saves how long you stayed away after a session, and the start and end times of periods when away-time tracking was not running.
+- These records are kept on your phone. None of them are sent to us.
+- App-use records older than 30 days are deleted when the app next runs. Away times saved with your sessions are kept with your session history.
+- Turning away time off in Settings deletes the app-use records and the saved away times. The record of periods when tracking was not running stays until you delete the app's data.
+
 ### Display over other apps (overlay)
 
 If you allow it, the app draws a lock screen on top of an app you flagged while a block, schedule or limit applies. It only draws that screen; it does not read the apps underneath. Turn it off any time in Android Settings.

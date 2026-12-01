@@ -512,6 +512,47 @@ export const LEGAL_DOCS: { terms: LegalDoc; privacy: LegalDoc; support: LegalDoc
         "type": "h3",
         "spans": [
           {
+            "text": "Away time (optional)"
+          }
+        ]
+      },
+      {
+        "type": "p",
+        "spans": [
+          {
+            "text": "Away time is off until you turn it on in the app. When it is on, ScaleUp records when one of your flagged apps is used, including outside focus sessions, so it can show how long you stayed away from them after a session. It works only while the accessibility service is on."
+          }
+        ]
+      },
+      {
+        "type": "ul",
+        "items": [
+          [
+            {
+              "text": "Each record holds the app's identifier and the time it was used. The app also saves how long you stayed away after a session, and the start and end times of periods when away-time tracking was not running."
+            }
+          ],
+          [
+            {
+              "text": "These records are kept on your phone. None of them are sent to us."
+            }
+          ],
+          [
+            {
+              "text": "App-use records older than 30 days are deleted when the app next runs. Away times saved with your sessions are kept with your session history."
+            }
+          ],
+          [
+            {
+              "text": "Turning away time off in Settings deletes the app-use records and the saved away times. The record of periods when tracking was not running stays until you delete the app's data."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "h3",
+        "spans": [
+          {
             "text": "Display over other apps (overlay)"
           }
         ]

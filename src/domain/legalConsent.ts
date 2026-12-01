@@ -67,3 +67,8 @@ export function consentTransition(
   if (event === 'reviewAgain' || event === 'back') return { state: 'review', effect: 'none' };
   return { state, effect: 'none' };
 }
+
+/** True once the last line is on screen. Unmeasured boxes never count as read. */
+export function hasScrolledToEnd(offsetY: number, boxHeight: number, contentHeight: number, slack = 24): boolean {
+  return boxHeight > 0 && contentHeight > 0 && offsetY + boxHeight >= contentHeight - slack;
+}

@@ -23,6 +23,8 @@ type HeartbeatStatus = {
 };
 
 const AWAY_TRACKING_OPT_IN_KEY = 'away_tracking_opted_in';
+/** Set once the user has answered, in onboarding or after a first session, so they aren't asked twice. */
+export const AWAY_TRACKING_PROMPTED_KEY = 'away_tracking_prompted';
 const AWAY_TRACKING_STARTED_AT_KEY = 'away_tracking_started_at';
 const APP_USE_LOG_RETENTION_DAYS = 30;
 const IOS_STALE_THRESHOLD_MS = 6.5 * 60 * 60 * 1000;

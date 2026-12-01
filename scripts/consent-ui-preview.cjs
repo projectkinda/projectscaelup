@@ -22,7 +22,8 @@ let native = Function(
 )();
 native += `
 export const BackHandler={addEventListener:(_,fn)=>{window.backListeners.add(fn);return{remove:()=>window.backListeners.delete(fn)}},exitApp:()=>{window.review.exited++}};
-export const Linking={openURL:async url=>{window.review.opened.push(url)}};`;
+export const Linking={openURL:async url=>{window.review.opened.push(url)}};
+export const AccessibilityInfo={isReduceMotionEnabled:async()=>true,addEventListener:()=>({remove(){}})};`;
 // The viewer's Modal reports its Android-back handler so the check can press it.
 native = native.replace('const Modal=({visible=true,children,onRequestClose,...props})=>visible?',
   'const Modal=({visible=true,children,onRequestClose,...props})=>(window.review.modalClose=visible?onRequestClose:null,visible)?');
@@ -33,6 +34,9 @@ import { createRoot } from 'react-dom/client';
 import { ScaleContext } from 'react-native';
 import { ConsentScreen } from './src/screens/onboarding/ConsentStep';
 import { LegalDocumentScreen } from './src/screens/LegalDocumentScreen';
+import { WelcomeStep } from './src/screens/onboarding/WelcomeStep';
+import { SplashView } from './src/screens/SplashView';
+import { PermissionsHub } from './src/screens/onboarding/PermissionsHub';
 import { LEGAL_DOCS } from './src/config/legalContent.generated';
 import { CONSENT_TITLE_FIRST, CONSENT_TITLE_UPDATED } from './src/domain/legalConsent';
 
@@ -78,13 +82,17 @@ async function run() {
       current = 'consent-' + name + '-' + tag;
       window.review.saved = 0; window.review.agreed = 0; window.review.backed = 0;
       await mount(<ConsentScreen title={title} onAgreed={() => { window.review.agreed++; }} onBack={onBack} />, scale);
+      await wait(500);
       assert(text().includes(title), 'title shown');
       assert(text().includes('ScaleUp works on your device and keeps your data there. To use it, please read and agree to:'), 'body copy');
-      const terms = byLabel('Terms of Service'), privacy = byLabel('Privacy Policy'), agree = byLabel('Agree and continue'), disagree = byLabel("I don't agree");
-      assert(terms && privacy && agree && disagree, 'both links and both buttons exist');
-      assert(rect(terms).height >= 48 && rect(privacy).height >= 48, 'rows are large tap targets');
-      assert(rect(terms).bottom <= rect(agree).top && rect(privacy).bottom <= rect(agree).top, 'links sit above the agree button');
-      assert(rect(terms).top >= 0 && rect(privacy).bottom <= 640, 'both links visible without scrolling');
+      const box = stage().querySelector('[data-testid=consent-terms]'), privacy = byLabel('Privacy Policy'), agree = byLabel('Agree and continue'), disagree = byLabel("I don't agree");
+      assert(box && privacy && agree && disagree, 'terms box, privacy link and both buttons exist');
+      assert(rect(box).height >= 480, 'terms fill the page: ' + Math.round(rect(box).height));
+      assert(box.textContent.includes(LEGAL_DOCS.terms.blocks.at(-1).spans.map(s => s.text).join('')), 'full Terms are in the box');
+      assert(rect(privacy).top >= 640 && rect(privacy).bottom <= rect(agree).top && rect(agree).bottom <= rect(disagree).top, 'link and buttons come after the Terms');
+      assert(agree.getAttribute('aria-disabled') === 'true' && text().includes('Scroll to the end of the Terms to continue.'), 'agree is disabled before scrolling');
+      await click(agree);
+      assert(window.review.saved === 0, 'disabled agree saves nothing');
       assert(!stage().querySelector('input[type=checkbox], [role=checkbox], [role=switch]'), 'no pre-ticked box');
       assert(text().includes('confirm you are 13 or over.'), 'age sentence');
       assert(noSideways(), 'no sideways scroll');
@@ -92,9 +100,9 @@ async function run() {
       snapshot();
 
       // Opening a document and returning lands back on consent
-      await click(terms);
+      await click(privacy);
       assert(typeof window.review.modalClose === 'function', 'viewer opened as a modal');
-      assert(document.getElementById('modal-root').textContent.includes('Terms of Service'), 'Terms shown');
+      assert(document.getElementById('modal-root').textContent.includes('Privacy Policy'), 'Privacy Policy shown');
       window.review.modalClose();
       await wait();
       assert(!window.review.modalClose && !!byLabel('Agree and continue'), 'Android back from the viewer returns to consent');
@@ -121,11 +129,105 @@ async function run() {
       await click(byLabel('Review again'));
       assert(!!byLabel('Agree and continue'), 'Review again returns to review');
 
-      // Agree
+      // Scroll to the end, then agree
+      const terms = stage().querySelector('[data-testid=consent-terms]');
+      terms.scrollTop = terms.scrollHeight / 2;
+      terms.dispatchEvent(new Event('scroll'));
+      await wait(80);
+      assert(byLabel('Agree and continue').getAttribute('aria-disabled') === 'true', 'half way is not enough');
+      terms.scrollTop = terms.scrollHeight;
+      terms.dispatchEvent(new Event('scroll'));
+      await wait(80);
+      assert(byLabel('Agree and continue').getAttribute('aria-disabled') !== 'true', 'agree enabled at the end');
+      assert(!text().includes('Scroll to the end of the Terms to continue.'), 'hint gone');
+      if (name === 'gate') { current += '-read'; snapshot(); }
       await click(byLabel('Agree and continue'));
       await wait(60);
       assert(window.review.saved === 1 && window.review.agreed === 1, 'agree saves once and continues');
     }
+
+    // Splash and the three intro pages
+    current = 'splash-' + tag;
+    await mount(<SplashView />, scale);
+    assert(text().includes('ScaleUp'), 'splash shows the name');
+    snapshot();
+    window.review.started = 0;
+    await mount(<WelcomeStep onContinue={() => { window.review.started++; }} />, scale);
+    for (let page = 0; page < 3; page++) {
+      current = 'intro-' + (page + 1) + '-' + tag;
+      await wait(600);
+      const label = page === 2 ? 'Get started' : 'Next';
+      const button = byLabel(label);
+      assert(!!button && rect(button).bottom <= 640, label + ' visible');
+      assert(!!byLabel('Page ' + (page + 1) + ' of 3'), 'page dots');
+      if (scale === 1.3 || platform === 'android') snapshot();
+      if (page === 1) {
+        assert(pressBack() === true, 'back consumed on page 2');
+        await wait(600);
+        assert(!!byLabel('Page 1 of 3'), 'back goes one page back');
+        await click(byLabel('Next'));
+        await wait(600);
+      }
+      await click(byLabel(label));
+    }
+    assert(window.review.started === 1, 'Get started continues once');
+
+    // One page per permission, each with a picture of what to tap
+    const status = on => ({ camera: on > 0, accessibility: on > 1, overlay: on > 2, screenTime: on > 1, all: on > 2 });
+    const required = platform === 'ios' ? ['camera', 'screenTime'] : ['camera', 'accessibility', 'overlay'];
+    for (let on = 0; on < required.length; on++) {
+      current = 'permission-' + required[on] + '-' + tag;
+      window.review.setUp = []; window.review.cameraAsked = 0; window.review.appsBack = 0;
+      await mount(<PermissionsHub key={current} mode="onboarding" status={status(on)} onBack={() => { window.review.appsBack++; }} onOpenStep={id => window.review.setUp.push(id)} onAllowCamera={() => { window.review.cameraAsked++; }} onContinue={() => {}} onAnswerAway={async () => true} />, scale);
+      if (platform === 'ios') break; // the page list is fixed when the module loads (android here)
+      assert(!!stage().querySelector('[data-testid=permission-page-' + required[on] + ']'), 'opens on the first permission still off');
+      assert(!!stage().querySelector('[data-testid=permission-hero]'), 'has a drawn picture');
+      assert(!byLabel('Next') && !byLabel('Continue'), 'a needed permission cannot be skipped');
+      const action = byLabel(on === 0 ? 'Allow camera' : on === 1 ? 'Set up Accessibility' : 'Set up Display over other apps');
+      assert(!!action && rect(action).bottom <= 640, 'action button visible without scrolling');
+      const frame = stage().querySelector('[data-testid=permission-hero]').getBoundingClientRect();
+      assert(frame.left >= 0 && frame.right <= 360, 'picture fits the screen width');
+      snapshot();
+      await click(action);
+      assert(on === 0 ? window.review.cameraAsked === 1 : window.review.setUp.join() === required[on], 'button asks for this permission only');
+      assert(pressBack() === true, 'back consumed');
+      await wait();
+      if (on === 0) assert(window.review.appsBack === 1, 'back from the first page leaves');
+      else assert(!!stage().querySelector('[data-testid=permission-page-' + required[on - 1] + ']'), 'back goes one page back');
+    }
+    if (platform === 'android') {
+      // Granting moves on without a tap, skipping what is already on
+      current = 'auto-advance-' + tag;
+      const hub = granted => (
+        <ScaleContext.Provider value={scale}>
+          <PermissionsHub key="auto" mode="onboarding" status={granted} onOpenStep={() => {}} onContinue={() => {}} onAnswerAway={async () => true} />
+        </ScaleContext.Provider>
+      );
+      const shown = id => !!stage().querySelector('[data-testid=permission-page-' + id + ']');
+      await mount(<div />, scale);
+      root.render(hub({ camera: false, accessibility: false, overlay: true, screenTime: false, all: false }));
+      await wait(120);
+      assert(shown('camera'), 'starts on camera');
+      root.render(hub({ camera: true, accessibility: false, overlay: true, screenTime: false, all: false }));
+      await wait(120);
+      assert(shown('accessibility'), 'camera granted moves to accessibility');
+      root.render(hub({ camera: true, accessibility: true, overlay: true, screenTime: false, all: true }));
+      await wait(120);
+      assert(shown('away'), 'accessibility granted skips the overlay that is already on');
+      pressBack();
+      await wait(120);
+      assert(shown('overlay') && !!byLabel('Next'), 'going back to a finished page stays there');
+    }
+    current = 'permission-away-' + tag;
+    window.review.answers = []; window.review.hubContinued = 0;
+    await mount(<PermissionsHub key={current} mode="onboarding" status={{ camera: true, accessibility: true, overlay: true, screenTime: true, all: true }} onOpenStep={() => {}} onContinue={() => { window.review.hubContinued++; }} onAnswerAway={async enable => { window.review.answers.push(enable); return true; }} />, scale);
+    assert(text().includes('Optional') && !!byLabel('Turn on') && !!byLabel('Not now'), 'away page offers yes and no');
+    assert(!!stage().querySelector('[data-testid=permission-hero]'), 'has a drawn picture');
+    assert(window.review.answers.length === 0, 'nothing is turned on by showing the page');
+    snapshot();
+    await click(byLabel('Not now'));
+    await click(byLabel('Turn on'));
+    assert(window.review.answers.join() === 'false,true' && window.review.hubContinued === 2, 'either answer continues');
 
     // Viewer
     for (const page of ['terms', 'privacy', 'support']) {
@@ -174,7 +276,9 @@ const plugins = [{
     mock(/^react-native$/, 'native', native);
     mock(/^react-native-safe-area-context$/, 'safe', 'export const useSafeAreaInsets=()=>({top:24,bottom:24,left:0,right:0});');
     mock(/^react-native-svg$/, 'svg',
-      "import React from'react';const make=tag=>({children,accessible,accessibilityElementsHidden,importantForAccessibility,testID,...props})=>React.createElement(tag,{'data-testid':testID,...props},children);export default make('svg');export const Path=make('path');");
+      "import React from'react';const make=tag=>({children,accessible,accessibilityElementsHidden,importantForAccessibility,testID,...props})=>React.createElement(tag,{'data-testid':testID,...props},children);export default make('svg');export const Path=make('path');export const Circle=make('circle');export const Rect=make('rect');export const G=make('g');");
+    mock(/^expo-linear-gradient$/, 'gradient',
+      "import React from'react';import{View}from'react-native-web';export const LinearGradient=({colors,...props})=><View {...props}/>;");
     mock(/releaseLog$/, 'releaseLog', 'export const warn=()=>{};export const debug=()=>{};');
     mock(/legalConsentRepository$/, 'consentRepo',
       'export const saveConsent=async()=>{window.review.saved++};export const loadConsentRecord=async()=>null;export const loadConsentGate=async()=>({allowed:false,title:"Before we start",updated:false});');

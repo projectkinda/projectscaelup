@@ -41,6 +41,7 @@ import {
   getAwayDisplay,
   getPreviousSessionAwayDisplay,
   setAwayTrackingEnabled,
+  AWAY_TRACKING_PROMPTED_KEY,
   type AwayDisplay,
 } from '../domain/awayTime';
 import {
@@ -75,6 +76,8 @@ import {
 import { stopLiveTimer } from '../domain/androidLiveTimer';
 import { useAndroidLiveTimer } from '../domain/useAndroidLiveTimer';
 import { useIsPaidUser } from '../domain/useIsPaidUser';
+import { promptAfterSession } from '../domain/sessionPrompts';
+import { requestStoreReview } from '../domain/storeReview';
 import { PreSessionReadinessScreen } from './PreSessionReadinessScreen';
 import { PostSessionSummaryScreen } from './PostSessionSummaryScreen';
 import { colors, layout } from '../theme/tokens';
@@ -92,7 +95,6 @@ type CompletionSummary = {
   afterSessionAwayText: string | null;
 };
 
-const AWAY_TRACKING_PROMPTED_KEY = 'away_tracking_prompted';
 
 async function loadFlaggedAppIdentifiersDirectly() {
   const database = await getDatabase();
@@ -994,6 +996,10 @@ export function HomeScreen({
         touchedApps={completionSummary.touchedApps}
         afterSessionAwayText={completionSummary.afterSessionAwayText}
         onContinue={() => {
+          // Ask only after the summary is closed, never on top of it.
+          const prompt = promptAfterSession(completionSummary.sessionCount, paidUser);
+          if (prompt === 'upgrade') paywall.show('coach');
+          else if (prompt === 'rating') void requestStoreReview();
           setCompletionSummary(null);
           setRevealArmed(false);
           setRevealIndex(null);

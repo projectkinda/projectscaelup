@@ -45,6 +45,11 @@ function Block({ block }: { block: LegalBlock }) {
   );
 }
 
+/** The document's text, for any scroll container. */
+export function LegalBlocks({ page }: { page: LegalPage }) {
+  return <>{LEGAL_DOCS[page].blocks.map((block, index) => <Block key={index} block={block} />)}</>;
+}
+
 type Props = { page: LegalPage; onClose: () => void };
 
 /** A legal document rendered natively from the generated content: no WebView, no network. */
@@ -69,7 +74,7 @@ export function LegalDocumentScreen({ page, onClose }: Props) {
         contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]}
       >
         <View style={styles.content}>
-          {doc.blocks.map((block, index) => <Block key={index} block={block} />)}
+          <LegalBlocks page={page} />
           {online ? (
             <Pressable
               accessibilityRole="link"

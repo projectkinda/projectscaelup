@@ -1,18 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import {
+  BackHandler,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '../../components/AppText';
 import { PillButton } from '../../components/settingsGuide/PillButton';
 import { saveConsent } from '../../data/legalConsentRepository';
-import { type LegalPage } from '../../config/legal';
-import { consentTransition, type ConsentEvent, type ConsentUiState } from '../../domain/legalConsent';
+import { consentTransition, hasScrolledToEnd, type ConsentEvent, type ConsentUiState } from '../../domain/legalConsent';
 import { warn } from '../../domain/releaseLog';
 import { colors, layout } from '../../theme/tokens';
 import { typography } from '../../theme/typography';
-import { useLegalViewer } from '../LegalDocumentScreen';
+import { LegalBlocks, useLegalViewer } from '../LegalDocumentScreen';
 import { BackButton } from './DoneStep';
+
+/** Less than the height of what follows the Terms on the page. */
+const END_SLACK = 160;
 
 type Props = {
   title: string;
@@ -21,15 +31,11 @@ type Props = {
   onBack?: () => void;
 };
 
-const ROWS: { page: LegalPage; label: string }[] = [
-  { page: 'terms', label: 'Terms of Service' },
-  { page: 'privacy', label: 'Privacy Policy' },
-];
-
 /**
- * Clickwrap consent: both documents are one tap away, nothing is pre-ticked, and nothing else
- * in the app is reachable until the user agrees. Agreeing here is not consent to any
- * permission: those keep their own disclosures.
+ * Clickwrap consent: the Terms fill the page and the buttons come after their last line, so Agree
+ * only works once they have been scrolled through. The Privacy Policy is one tap away, nothing is
+ * pre-ticked, and nothing else in the app is reachable until the user agrees. Agreeing here is not
+ * consent to any permission: those keep their own disclosures.
  */
 export function ConsentScreen({ title, onAgreed, onBack }: Props) {
   const insets = useSafeAreaInsets();
@@ -37,6 +43,15 @@ export function ConsentScreen({ title, onAgreed, onBack }: Props) {
   const [state, setState] = useState<ConsentUiState>('review');
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  // Stays true once reached, including after the decline notice or the Privacy Policy.
+  const [readToEnd, setReadToEnd] = useState(false);
+
+  // The privacy link and buttons follow the Terms and are taller than this, so getting this close
+  // to the bottom of the page means the last line of the Terms has been on screen.
+  const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, layoutMeasurement, contentSize } = nativeEvent;
+    if (hasScrolledToEnd(contentOffset.y, layoutMeasurement.height, contentSize.height, END_SLACK)) setReadToEnd(true);
+  };
 
   const send = useCallback((event: ConsentEvent) => setState(current => consentTransition(current, event).state), []);
 
@@ -50,7 +65,7 @@ export function ConsentScreen({ title, onAgreed, onBack }: Props) {
   }, [state, onBack, send]);
 
   const agree = async () => {
-    if (saving || consentTransition(state, 'agree').effect !== 'save') return;
+    if (!readToEnd || saving || consentTransition(state, 'agree').effect !== 'save') return;
     setSaving(true);
     setSaveFailed(false);
     try {
@@ -86,41 +101,44 @@ export function ConsentScreen({ title, onAgreed, onBack }: Props) {
   }
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingTop: insets.top + 12 }]}>
+      <View style={styles.headerBar}>
+        <View style={styles.header}>
+          {onBack ? <BackButton onPress={onBack} /> : null}
+          <View style={styles.headerText}>
+            <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+            {!readToEnd ? (
+              <Text accessibilityLiveRegion="polite" style={styles.hint}>Scroll to the end of the Terms to continue.</Text>
+            ) : null}
+          </View>
+        </View>
+      </View>
+
       <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 26, paddingBottom: insets.bottom + 32 }]}
+        testID="consent-terms"
+        style={styles.page}
+        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 16 }]}
+        scrollEventThrottle={16}
+        onScroll={onScroll}
       >
         <View style={styles.content}>
-          {onBack ? <BackButton onPress={onBack} /> : null}
-          <Text accessibilityRole="header" style={[styles.title, onBack && styles.titleBelowBack]}>{title}</Text>
           <Text style={styles.body}>
             ScaleUp works on your device and keeps your data there. To use it, please read and agree to:
           </Text>
-          <View style={styles.rows}>
-            {ROWS.map(row => (
-              <Pressable
-                key={row.page}
-                accessibilityRole="link"
-                accessibilityLabel={row.label}
-                onPress={() => open(row.page)}
-                style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-              >
-                <Text style={styles.rowLabel}>{row.label}</Text>
-                <Svg width={24} height={24} viewBox="0 0 24 24" accessible={false}>
-                  <Path d="M9 5l7 7-7 7" fill="none" stroke={colors.muted} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-                </Svg>
-              </Pressable>
-            ))}
-          </View>
+          <LegalBlocks page="terms" />
+        </View>
+        <View style={[styles.content, styles.agreement]}>
+          <Pressable accessibilityRole="link" accessibilityLabel="Privacy Policy" onPress={() => open('privacy')} style={styles.linkRow}>
+            <Text style={styles.link}>Read the Privacy Policy</Text>
+          </Pressable>
           <Text style={styles.small}>
             By tapping Agree and continue you agree to the Terms of Service and Privacy Policy, and confirm you are 13 or over.
           </Text>
           {saveFailed ? (
             <Text accessibilityLiveRegion="polite" style={styles.error}>Could not save your choice. Try again.</Text>
           ) : null}
-          <View style={styles.actions}>
-            <PillButton label="Agree and continue" disabled={saving} onPress={() => void agree()} />
+          <View style={styles.buttons}>
+            <PillButton label="Agree and continue" disabled={!readToEnd || saving} onPress={() => void agree()} />
             <PillButton kind="text" label="I don't agree" onPress={() => send('decline')} />
           </View>
         </View>
@@ -134,27 +152,31 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   scroll: { flexGrow: 1, alignItems: 'center' },
   content: { width: '100%', maxWidth: layout.contentMaxWidth, paddingHorizontal: layout.horizontalPadding },
-  title: { color: colors.ink, ...typography.title, fontWeight: '600' },
-  titleBelowBack: { marginTop: 24 },
-  declineText: { color: colors.ink, ...typography.heading, fontWeight: '600' },
-  body: { marginTop: 16, color: colors.muted, ...typography.subheading },
-  rows: { marginTop: 24, gap: 12 },
-  row: {
-    minHeight: 64,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+  headerBar: {
+    alignItems: 'center',
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(255,255,255,0.14)',
+  },
+  header: {
+    width: '100%',
+    maxWidth: layout.contentMaxWidth,
+    paddingHorizontal: layout.horizontalPadding,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: 12,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.22)',
-    backgroundColor: colors.module,
   },
-  rowLabel: { flex: 1, color: colors.ink, ...typography.subheading, fontWeight: '600' },
-  pressed: { opacity: 0.7 },
-  small: { marginTop: 24, color: colors.muted, ...typography.body },
-  error: { marginTop: 16, color: colors.rewardAmber, ...typography.body, fontWeight: '600' },
+  headerText: { flex: 1 },
+  title: { color: colors.ink, ...typography.heading, fontWeight: '600' },
+  declineText: { color: colors.ink, ...typography.heading, fontWeight: '600' },
+  page: { flex: 1 },
+  body: { marginTop: 16, marginBottom: 20, color: colors.muted, ...typography.body },
+  agreement: { marginTop: 24 },
+  linkRow: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
+  link: { color: colors.pine, ...typography.body, fontWeight: '600', textDecorationLine: 'underline' },
+  small: { color: colors.muted, ...typography.label, textAlign: 'center' },
+  hint: { color: colors.muted, ...typography.caption },
+  error: { marginTop: 6, color: colors.rewardAmber, ...typography.label, fontWeight: '600', textAlign: 'center' },
+  buttons: { marginTop: 14, gap: 4 },
   actions: { marginTop: 28, gap: 8 },
 });
