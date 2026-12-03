@@ -22,6 +22,15 @@
       "autoPort": true
     },
     {
+      "name": "site",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/serve-site.cjs",
+        "4321"
+      ],
+      "port": 4321
+    },
+    {
       "name": "metro",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
