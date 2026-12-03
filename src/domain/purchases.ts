@@ -9,7 +9,8 @@ import { warn } from './releaseLog';
 // EXPO_PUBLIC_ env vars (.env.local for local builds, EAS env vars for store builds).
 // With no key the SDK is never loaded and the app makes no network requests. The
 // Privacy Policy's Purchases section describes what RevenueCat receives once it is.
-export const PRO_ENTITLEMENT = 'pro';
+// The entitlement identifier RevenueCat created for the project (Product catalog > Entitlements).
+export const PRO_ENTITLEMENT = 'project_scaleup_pro';
 
 export type ProPlan = { id: string; period: 'month' | 'year'; priceString: string; pkg: PurchasesPackage };
 
