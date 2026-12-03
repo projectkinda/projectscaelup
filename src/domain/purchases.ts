@@ -7,8 +7,8 @@ import { warn } from './releaseLog';
 // Pro is sold through Google Play Billing (and later the App Store) via RevenueCat.
 // RevenueCat holds no secrets in the app: these are its public SDK keys, set as
 // EXPO_PUBLIC_ env vars (.env.local for local builds, EAS env vars for store builds).
-// With no key the SDK is never loaded and the app makes no network requests, which
-// is what the current privacy policy promises; add keys only once that policy is updated.
+// With no key the SDK is never loaded and the app makes no network requests. The
+// Privacy Policy's Purchases section describes what RevenueCat receives once it is.
 export const PRO_ENTITLEMENT = 'pro';
 
 export type ProPlan = { id: string; period: 'month' | 'year'; priceString: string; pkg: PurchasesPackage };

@@ -372,7 +372,7 @@ export const LEGAL_DOCS: { terms: LegalDoc; privacy: LegalDoc; support: LegalDoc
         "type": "p",
         "spans": [
           {
-            "text": "The short version: your focus history, settings and app choices stay on your device. We don't have accounts, we don't run analytics, advertising or tracking, and we do not sell your data. One exception applies once paid subscriptions launch; see Purchases."
+            "text": "The short version: your focus history, settings and app choices stay on your device. We don't have accounts, we don't run analytics, advertising or tracking, and we do not sell your data. The one thing that leaves your device is your Pro subscription status, which the app checks with our subscription service, RevenueCat; see Purchases."
           }
         ]
       },
@@ -388,7 +388,7 @@ export const LEGAL_DOCS: { terms: LegalDoc; privacy: LegalDoc; support: LegalDoc
         "type": "p",
         "spans": [
           {
-            "text": "Today, nothing. The app has no account or sign-in. It contains no analytics, advertising, tracking or crash-reporting software, and its own code makes no network requests, so nothing about you or your device is sent to us or to anyone else by the app. When the app opens a web page (for example your store's subscription page) your browser or the store app does that, and that site sees your visit as any website would."
+            "text": "Only what's needed to run Pro subscriptions. The app has no account or sign-in. It contains no analytics, advertising, tracking or crash-reporting software. The one network connection its own code makes is to RevenueCat, to check and manage your Pro subscription (see Purchases). Nothing else about you, your device or your focus sessions is sent to us or to anyone else by the app. When the app opens a web page (for example your store's subscription page) your browser or the store app does that, and that site sees your visit as any website would."
           }
         ]
       },
@@ -633,7 +633,7 @@ export const LEGAL_DOCS: { terms: LegalDoc; privacy: LegalDoc; support: LegalDoc
         "type": "h2",
         "spans": [
           {
-            "text": "Purchases (applies once purchases launch)"
+            "text": "Purchases"
           }
         ]
       },
@@ -641,7 +641,7 @@ export const LEGAL_DOCS: { terms: LegalDoc; privacy: LegalDoc; support: LegalDoc
         "type": "p",
         "spans": [
           {
-            "text": "Paid \"Pro\" subscriptions are not available yet, so none of the following happens in the current version. This section will apply from the version that adds them, and we will update this policy before then."
+            "text": "Pro is a paid subscription. You pay through Google Play or the Apple App Store, under your agreement with them; we never see or store your card or payment details."
           }
         ]
       },
@@ -649,7 +649,35 @@ export const LEGAL_DOCS: { terms: LegalDoc; privacy: LegalDoc; support: LegalDoc
         "type": "p",
         "spans": [
           {
-            "text": "When purchases are live, the app will use RevenueCat, a subscription service, to manage Pro. RevenueCat receives an anonymous app user ID generated for your installation and your subscription status and purchase records (which product, when, whether active), and the information needed to talk to Google Play or the App Store. We do not give it your name or email, and your focus history is not sent. Payments are handled by Google Play or the Apple App Store; we do not see or store your card details. RevenueCat processes this data for us under its own privacy policy. When the app then makes these network requests, \"makes no network requests\" above will no longer be true, and this policy will say so."
+            "text": "The app uses RevenueCat (RevenueCat, Inc.), a subscription service, to manage Pro. The app connects to RevenueCat when it starts and when you buy or restore Pro. It does this even if you have never bought Pro, because that is how it finds out whether this installation has Pro. RevenueCat receives:"
+          }
+        ]
+      },
+      {
+        "type": "ul",
+        "items": [
+          [
+            {
+              "text": "A random app user ID created for your installation. It isn't your name, email or store account."
+            }
+          ],
+          [
+            {
+              "text": "Your purchase records from the store: which product, the store's purchase token and order number, when it was bought, renewals, and whether it's active."
+            }
+          ],
+          [
+            {
+              "text": "The technical details any connection carries: your IP address, device model, operating system and app version, language, and store country."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "p",
+        "spans": [
+          {
+            "text": "RevenueCat does not receive your focus history, flagged apps, app rules, camera images or anything else the app stores, and we do not give it your name or email. RevenueCat processes this data for us under its own privacy policy (revenuecat.com/privacy). We use it only to know whether you have Pro and to see overall subscription figures. If the app can't connect, it uses the last status it received."
           }
         ]
       },
@@ -665,7 +693,7 @@ export const LEGAL_DOCS: { terms: LegalDoc; privacy: LegalDoc; support: LegalDoc
         "type": "p",
         "spans": [
           {
-            "text": "We do not sell your data, and we do not share it for advertising. Today we don't have your data to share. Once purchases launch, the only third party that receives anything from the app is the subscription service described above."
+            "text": "We do not sell your data, and we do not share it for advertising. The only third party that receives anything from the app is RevenueCat, as described under Purchases. Google Play or the App Store processes your payment, under your agreement with them."
           }
         ]
       },
@@ -683,6 +711,11 @@ export const LEGAL_DOCS: { terms: LegalDoc; privacy: LegalDoc; support: LegalDoc
           [
             {
               "text": "Your data stays on your device until you remove it. We hold no copy and cannot delete it for you."
+            }
+          ],
+          [
+            {
+              "text": "Subscription records held by RevenueCat are kept while your subscription is active and afterwards as long as needed for refunds, tax and accounting. To have them deleted, contact us with your order number from your Google Play or App Store receipt, since we have no other way to find your records. Store records of your purchase are kept by Google or Apple under their own policies."
             }
           ],
           [
@@ -730,7 +763,7 @@ export const LEGAL_DOCS: { terms: LegalDoc; privacy: LegalDoc; support: LegalDoc
         "type": "p",
         "spans": [
           {
-            "text": "Because we do not hold your personal data, there is usually nothing for us to access, correct or delete, and you control it all on your device. If you are in the EU/UK or California, you have the right to ask what we hold, to have it corrected or deleted, and to object or withdraw consent; we do not sell or share personal information for cross-context advertising. Contact us and we will respond within the time the law requires. You can also complain to your local data protection authority."
+            "text": "Apart from the subscription records RevenueCat holds for us, we do not hold your personal data, so there is usually nothing for us to access, correct or delete, and you control the rest on your device. If you are in the EU/UK or California, you have the right to ask what we hold, to have it corrected or deleted, and to object or withdraw consent; we do not sell or share personal information for cross-context advertising. Contact us and we will respond within the time the law requires. You can also complain to your local data protection authority."
           }
         ]
       },
@@ -746,7 +779,7 @@ export const LEGAL_DOCS: { terms: LegalDoc; privacy: LegalDoc; support: LegalDoc
         "type": "p",
         "spans": [
           {
-            "text": "If we change this policy (for example when purchases launch) we will update the effective date and ask you to agree again in the app before the change takes effect."
+            "text": "If we change this policy we will update the effective date and ask you to agree again in the app before the change takes effect."
           }
         ]
       },

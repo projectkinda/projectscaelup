@@ -83,4 +83,5 @@ Pages: `site/terms.html`, `site/privacy.html` (Android + iPhone), `site/support.
 - [ ] Host docs/store/site and enter the privacy policy URL (and Terms/EULA link for Apple) in Play Console and App Store Connect (hosting is store-only; the app shows the documents itself)
 - [ ] Lawyer review of Terms and Privacy Policy before launch
 - [ ] Decide on `allowBackup` (see release checklist) and add an in-app "delete my data" if wanted
-- [ ] Re-issue the policy and Data safety/privacy label when RevenueCat goes live
+- [x] Privacy Policy text covers RevenueCat (branch `payments-revenuecat`)
+- [ ] Before the first build with a RevenueCat key: set the policy's new effective date (that triggers re-consent in the app), re-host privacy.html, and update the Play Data safety form and the App Store privacy label (Purchase history and Device or other IDs: collected, for app functionality, not tracking, encrypted in transit)
