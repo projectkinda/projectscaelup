@@ -1,4 +1,5 @@
-import { beginProPurchase, restorePurchases } from '../domain/purchases';
+import { beginProPurchase, loadProPlans, restorePurchases, type ProPlan } from '../domain/purchases';
+import { useEffect, useState } from 'react';
 import { useLegalViewer } from '../screens/LegalDocumentScreen';
 import { subscriptionDisclosure } from '../config/subscription';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -72,7 +73,23 @@ export function PaywallScreen({ visible = true, feature, onClose, topInset = 0, 
 }) {
   const rows = proFeaturesFor(feature, Platform.OS);
   const { title, subtitle } = PAYWALL_COPY[feature];
-  const disclosure = subscriptionDisclosure();
+  const [plans, setPlans] = useState<ProPlan[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [purchasing, setPurchasing] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    loadProPlans().then(loaded => { if (alive) { setPlans(loaded); setSelectedId(loaded[0]?.id ?? null); } });
+    return () => { alive = false; };
+  }, []);
+  const selected = plans.find(plan => plan.id === selectedId) ?? plans[0];
+  // Price and period always come from the store's own localised values.
+  const disclosure = subscriptionDisclosure(selected ? { price: selected.priceString, period: selected.period } : undefined);
+  const upgrade = async () => {
+    if (purchasing) return;
+    setPurchasing(true);
+    try { if (await beginProPurchase(selected)) onClose(); } finally { setPurchasing(false); }
+  };
+  const restore = async () => { if (await restorePurchases()) onClose(); };
   const { open: openLegal, viewer: legalViewer } = useLegalViewer();
   return <Modal visible={visible} presentationStyle="fullScreen" animationType="slide" statusBarTranslucent onRequestClose={onClose}>
     <View testID="upgrade-screen" style={styles.screen}>
@@ -95,16 +112,27 @@ export function PaywallScreen({ visible = true, feature, onClose, topInset = 0, 
         {PAYWALL_LAYOUT === 'list' ? <FeatureList rows={rows} feature={feature}/> : <FeatureTable rows={rows} feature={feature}/>}
       </ScrollView>
       <View testID="upgrade-footer" style={[styles.footer, { paddingBottom: Math.max(24, bottomInset + 16) }]}>
+        {plans.length ? <View testID="upgrade-plans" accessibilityRole="radiogroup" style={styles.plans}>
+          {plans.map(plan => {
+            const active = plan.id === selected?.id;
+            return <Pressable key={plan.id} testID={'upgrade-plan-' + plan.period} accessibilityRole="radio" accessibilityState={{ checked: active }}
+              accessibilityLabel={(plan.period === 'year' ? 'Yearly, ' : 'Monthly, ') + plan.priceString + ' per ' + plan.period}
+              onPress={() => setSelectedId(plan.id)} style={({ pressed }) => [styles.plan, active && styles.planActive, pressed && styles.pressed]}>
+              <Text style={[styles.planLabel, active && styles.planLabelActive]}>{plan.period === 'year' ? 'Yearly' : 'Monthly'}</Text>
+              <Text style={[styles.planPrice, active && styles.planLabelActive]}>{plan.priceString + ' / ' + (plan.period === 'year' ? 'yr' : 'mo')}</Text>
+            </Pressable>;
+          })}
+        </View> : null}
         {disclosure ? <Text testID="upgrade-disclosure" style={styles.disclosure}>{disclosure}</Text> : null}
-        <Pressable testID="upgrade-primary" accessibilityRole="button" accessibilityLabel="Upgrade to Pro" onPress={beginProPurchase}
-          style={({ pressed }) => [styles.primary, pressed && styles.pressed]}>
+        <Pressable testID="upgrade-primary" accessibilityRole="button" accessibilityLabel="Upgrade to Pro" accessibilityState={{ busy: purchasing }} onPress={upgrade}
+          style={({ pressed }) => [styles.primary, (pressed || purchasing) && styles.pressed]}>
           <Text style={styles.primaryText}>Upgrade to Pro</Text>
         </Pressable>
-        {DEV_FLAGS.tierSwitcher ? <Text style={styles.comingSoon}>Purchases coming soon</Text> : null}
+        {DEV_FLAGS.tierSwitcher && !plans.length ? <Text style={styles.comingSoon}>Purchases coming soon</Text> : null}
         <Pressable accessibilityRole="button" accessibilityLabel="Not now" onPress={onClose} style={({ pressed }) => [styles.notNow, pressed && styles.pressed]}>
           <Text style={styles.notNowText}>Not now</Text>
         </Pressable>
-        <Pressable testID="upgrade-restore" accessibilityRole="link" accessibilityLabel="Restore purchases" onPress={restorePurchases} hitSlop={8}
+        <Pressable testID="upgrade-restore" accessibilityRole="link" accessibilityLabel="Restore purchases" onPress={restore} hitSlop={8}
           style={({ pressed }) => [styles.restore, pressed && styles.pressed]}>
           <Text style={styles.footerLink}>Restore purchases</Text>
         </Pressable>
@@ -154,6 +182,13 @@ const styles = StyleSheet.create({
   primaryText: { color: colors.background, ...typography.body, fontWeight: '700' },
   comingSoon: { marginTop: 12, color: colors.muted, ...typography.caption, textAlign: 'center' },
   notNow: { marginTop: 4, height: 48, alignItems: 'center', justifyContent: 'center' },
+  plans: { flexDirection: 'row', gap: 12, marginBottom: 12 },
+  plan: { flex: 1, minHeight: 64, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 10, justifyContent: 'center',
+    borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.12)' },
+  planActive: { borderColor: colors.rewardAmber },
+  planLabel: { color: colors.muted, ...typography.caption },
+  planPrice: { color: colors.muted, ...typography.body, fontWeight: '600', marginTop: 2 },
+  planLabelActive: { color: colors.white },
   disclosure: { color: colors.muted, ...typography.caption, textAlign: 'center', marginBottom: 12 },
   restore: { height: 40, alignItems: 'center', justifyContent: 'center' },
   legalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingBottom: 4 },

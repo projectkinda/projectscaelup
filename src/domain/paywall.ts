@@ -86,12 +86,23 @@ export function subscribeToTier(
   return () => tierListeners.delete(listener);
 }
 
-// TEMP STUB - replace this single function with a real RevenueCat entitlement
-// check once that integration lands.
+// The store's answer, set by src/domain/purchases.ts from RevenueCat's "pro"
+// entitlement. False until RevenueCat reports, and always false without a key.
+let storeEntitlementActive = false;
+
+export function setStoreEntitlement(active: boolean): void {
+  if (storeEntitlementActive === active) {
+    return;
+  }
+
+  storeEntitlementActive = active;
+  tierListeners.forEach(listener => listener(getTestTierOverride()));
+}
+
 export function isPaidUser(): boolean {
   if (TIER_SWITCHER_ENABLED && testTierOverride !== null) {
     return testTierOverride === 'paid';
   }
 
-  return DEV_FLAGS.forcePaidUser;
+  return storeEntitlementActive || DEV_FLAGS.forcePaidUser;
 }

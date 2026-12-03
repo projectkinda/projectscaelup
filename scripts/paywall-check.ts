@@ -56,8 +56,47 @@ purchase.exports.beginProPurchase();
 assert.equal(calls[0][0], "Pro isn't available yet");
 assert.equal(calls[0][1], "Purchases open soon. We'll let you know when Pro launches.");
 assert.equal((calls[0][2] as any[])[0].text, 'OK');
-assert.deepEqual(sources.filter(({code}) => /onPress=\{beginProPurchase\}/.test(code)).map(({file}) => file.replaceAll('\\', '/')), ['src/components/PaywallScreen.tsx']);
-console.log('PASS single purchase entry point uses the launch alert');
+assert.deepEqual(sources.filter(({file, code}) => !file.endsWith('purchases.ts') && /\bbeginProPurchase\(/.test(code)).map(({file}) => file.replaceAll('\\', '/')), ['src/components/PaywallScreen.tsx']);
+console.log('PASS single purchase entry point uses the launch alert when no plan is loaded');
+
+// RevenueCat: public keys only from EXPO_PUBLIC_ env vars, Test Store key debug-only,
+// and with no key the native SDK is never loaded (the app stays offline).
+const revenueCatChecks = (async () => {
+  const load = (env: Record<string, string>) => {
+    const mod = { exports: {} as any }, required: string[] = [];
+    runInNewContext(transpileModule(readFileSync('src/domain/purchases.ts', 'utf8'), { compilerOptions: { module: ModuleKind.CommonJS } }).outputText, {
+      exports: mod.exports, process: { env }, Promise, __DEV__: false,
+      require: (id: string) => { required.push(id); return id === 'react-native' ? { Platform: { OS: 'android' }, Alert: { alert: () => {} } } : { warn: () => {}, setStoreEntitlement: () => {} }; },
+    });
+    return { api: mod.exports, required };
+  };
+  const keys = { EXPO_PUBLIC_REVENUECAT_ANDROID_KEY: 'goog_x', EXPO_PUBLIC_REVENUECAT_IOS_KEY: 'appl_x', EXPO_PUBLIC_REVENUECAT_TEST_STORE_KEY: 'test_x' };
+  const { api } = load(keys);
+  assert.equal(api.revenueCatApiKey('android', false), 'goog_x');
+  assert.equal(api.revenueCatApiKey('ios', false), 'appl_x');
+  assert.equal(api.revenueCatApiKey('android', true), 'test_x');
+  assert.equal(api.revenueCatApiKey('web', false), null);
+  const offline = load({});
+  assert.equal(await offline.api.initPurchases(), false);
+  assert.equal((await offline.api.loadProPlans()).length, 0);
+  assert(!offline.required.includes('react-native-purchases'), 'no key must not load the RevenueCat SDK');
+  assert(!/sk_[A-Za-z0-9]/.test(readFileSync('src/domain/purchases.ts', 'utf8')), 'no secret RevenueCat key in source');
+})();
+{
+  const mod = { exports: {} as any };
+  runInNewContext(transpileModule(readFileSync('src/domain/paywall.ts', 'utf8'), { compilerOptions: { module: ModuleKind.CommonJS } }).outputText, {
+    exports: mod.exports, process: { env: {} }, __DEV__: false, console });
+  const seen: unknown[] = [];
+  mod.exports.subscribeToTier((tier: unknown) => seen.push(tier));
+  assert.equal(mod.exports.isPaidUser(), false);
+  mod.exports.setStoreEntitlement(true);
+  assert.equal(mod.exports.isPaidUser(), true);
+  assert.equal(seen.length, 1, 'entitlement changes notify tier listeners');
+  mod.exports.setStoreEntitlement(false);
+  assert.equal(mod.exports.isPaidUser(), false);
+}
+revenueCatChecks.then(() => console.log('PASS RevenueCat keys, offline without a key, and store entitlement drives isPaidUser'))
+  .catch(error => { console.error(error); process.exitCode = 1; });
 
 // Legal pages and links. Always: structure and link wiring. Under RELEASE=1 (set it for
 // store builds): no unfilled placeholder in the hosted HTML. (scripts/legal-check.ts covers the rest.)

@@ -514,7 +514,7 @@ export function SettingsScreen({ isActive, onNavigate, onRestartOnboarding, canR
   const handleRestore = async () => {
     setIsRestoring(true);
     try {
-      restorePurchases();
+      await restorePurchases();
     } finally {
       setIsRestoring(false);
     }

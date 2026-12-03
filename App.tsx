@@ -29,6 +29,7 @@ import {
   type TestTierOverride,
 } from './src/domain/paywall';
 import { onLiveTimerOpen } from './src/domain/androidLiveTimer';
+import { initPurchases } from './src/domain/purchases';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { OnboardingFlow } from './src/screens/onboarding/OnboardingFlow';
@@ -66,6 +67,9 @@ function App(): React.JSX.Element {
   const restartingOnboarding = useRef(false);
 
   useEffect(() => startAppRulesSync(), []);
+
+  // No-op without a RevenueCat key; otherwise loads the cached Pro entitlement.
+  useEffect(() => { initPurchases(); }, []);
 
   useEffect(() => {
     let cancelled = false;
